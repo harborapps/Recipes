@@ -1,8 +1,8 @@
 # Recipes
 
-Simple recipe pages: a picture, check-off ingredients with a servings dial, numbered steps you tap as you finish them, and a "keep screen on" button for cooking. Linked from [Harbor](https://jbecher728.github.io/Harbor/).
+Simple recipe pages: a picture, check-off ingredients with a servings dial, numbered steps you tap as you finish them, and a "keep screen on" button for cooking. Linked from [Harbor](https://harborapps.github.io/Harbor/).
 
-Live at `https://jbecher728.github.io/Recipes/` once GitHub Pages is on (**Settings → Pages → Deploy from a branch → `main` / root**).
+Live at `https://harborapps.github.io/Recipes/` once GitHub Pages is on (**Settings → Pages → Deploy from a branch → `main` / root**).
 
 ## Add a recipe
 
