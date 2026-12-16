@@ -25,7 +25,7 @@
   <p class="empty" id="empty" hidden>No recipes match that yet.</p>
 </main>
 
-<footer>More recipes on the way.</footer>
+<footer>More recipes on the way.<span id="addLink" hidden> · <a href="add.html">Add a recipe</a></span></footer>
 
 <script src="crusts.js"></script>
 <script src="recipes.js"></script>
@@ -33,6 +33,7 @@
 <script src="more-mains.js"></script>
 <script src="more-sweets.js"></script>
 <script src="more-drinks.js"></script>
+<script src="submitted.js"></script>
 <script>
 const mins = m => m >= 60 ? Math.floor(m / 60) + " hr" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min";
 const ORDER = ["Dinner", "Game day", "Wild game", "Sides", "Breakfast", "Dessert", "Sauces & dips", "Drinks", "Pickling & canning"];
@@ -75,6 +76,7 @@ function render() {
   document.getElementById("empty").hidden = shown.length > 0;
 }
 render();
+try { if (localStorage.getItem("recipes:ghToken")) document.getElementById("addLink").hidden = false; } catch (e) {}
 </script>
 </body>
 </html>

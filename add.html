@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Add a recipe</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2a1d14">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+[hidden]{display:none!important}
+.form{background:var(--card);border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:14px}
+.form h2{margin:6px 0 0;font-size:1.15rem}
+.form label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.95rem}
+.form label small,.hint{font-weight:400;color:var(--muted);font-size:.85rem}
+.form input,.form select,.form textarea{font:inherit;font-size:1rem;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);width:100%}
+.form textarea{min-height:120px;resize:vertical;line-height:1.4}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:0;border-radius:14px;padding:13px 18px;font-weight:700;cursor:pointer;min-height:48px;background:var(--soft);color:var(--ink)}
+.btn.pri{background:var(--accent);color:#fff}
+.btn.del{background:transparent;color:#a3361b;border:1px solid #e3b8a8}
+.btn:disabled{opacity:.55;cursor:default}
+.msg{margin:0;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:.95rem}
+.msg.err{background:#fde8e2;color:#8a2a12}
+.msg a{font-weight:700}
+.pv{border:1px dashed var(--line);border-radius:14px;padding:12px 14px;font-size:.92rem}
+.pv h3{margin:8px 0 4px;font-size:.95rem}
+.pv ul,.pv ol{margin:0;padding-left:20px}
+.pv .amt{font-weight:700}
+.photo{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;background:var(--soft)}
+details summary{cursor:pointer;font-weight:700}
+.back{color:#f3e2c8;text-decoration:none;display:inline-block;margin:0 4px 10px}
+</style>
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="icon.svg" alt="">
+  <h1>Add a recipe</h1>
+  <p>Fill it in, check the preview, and save. It shows up on the site in a minute or two.</p>
+</header>
+
+<main class="wrap">
+  <a class="back" href="index.html">← All recipes</a>
+
+  <!-- One-time setup: the GitHub token lives only in this browser. -->
+  <section class="form" id="setup" hidden>
+    <h2>One-time setup</h2>
+    <p class="hint">Saving writes the recipe straight into your Recipes repo on GitHub, so this page needs a GitHub token. It's kept only in this browser on this device.</p>
+    <ol class="hint" style="margin:0;padding-left:20px">
+      <li>On GitHub: <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b>.</li>
+      <li>Repository access: <b>Only select repositories → Recipes</b>.</li>
+      <li>Permissions: <b>Contents → Read and write</b>. Nothing else.</li>
+      <li>Pick an expiration (up to a year), generate, and paste it below.</li>
+    </ol>
+    <label>GitHub token <input id="tok" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+    <div class="btns"><button class="btn pri" id="saveTok" type="button">Save token</button></div>
+    <p class="msg" id="tokMsg" hidden></p>
+  </section>
+
+  <form class="form" id="form" hidden>
+    <label>Recipe to edit
+      <select id="pick"><option value="">New recipe</option></select>
+      <small>Recipes added here can be edited or removed later. The original built-in ones are edited in the code.</small>
+    </label>
+
+    <label>Name <input id="name" required maxlength="80" placeholder="Grandma's Apple Crisp"></label>
+    <div class="row2">
+      <label>Category <select id="cat"></select></label>
+      <label id="newCatL" hidden>New category <input id="newCat" maxlength="30"></label>
+    </div>
+    <label>One-line description <small>Shown on the card.</small><input id="blurb" maxlength="120" placeholder="Warm, crunchy and ready in under an hour."></label>
+    <label>About <small>A sentence or two for the recipe page (optional).</small><textarea id="about" style="min-height:70px"></textarea></label>
+
+    <label>Photo <small>Optional. Resized on your phone before upload.</small><input id="photo" type="file" accept="image/*"></label>
+    <img class="photo" id="photoPv" alt="" hidden>
+
+    <div class="row3">
+      <label>Prep (min) <input id="prep" type="number" min="0" inputmode="numeric" value="15"></label>
+      <label>Cook (min) <input id="cook" type="number" min="0" inputmode="numeric" value="30"></label>
+      <label>Chill (min) <input id="chill" type="number" min="0" inputmode="numeric" placeholder="0"></label>
+    </div>
+    <div class="row2">
+      <label>Serves <input id="servings" type="number" min="1" inputmode="numeric" value="4"></label>
+      <label>Makes <input id="yields" placeholder="optional: one 9x13 pan"></label>
+    </div>
+
+    <label>Ingredients
+      <small>One per line, amount first: <code>2 cups flour</code>, <code>1 1/2 tsp salt</code>, <code>3 eggs, beaten</code>. Anything after a comma becomes a note. A line ending in a colon starts a group, like <code>Topping:</code>.</small>
+      <textarea id="ing" style="min-height:170px"></textarea>
+    </label>
+    <label>Steps
+      <small>One step per line. A line ending in a colon becomes a section heading.</small>
+      <textarea id="steps" style="min-height:170px"></textarea>
+    </label>
+    <label>Tips <small>Optional, one per line.</small><textarea id="tips" style="min-height:70px"></textarea></label>
+
+    <details>
+      <summary>More options</summary>
+      <div style="display:flex;flex-direction:column;gap:14px;margin-top:12px">
+        <label>Heads-up note <small>Highlighted near the top of the page.</small><input id="note"></label>
+        <label>Credit <small>Where it came from, shown under the description.</small><input id="source" placeholder="Mom's recipe card"></label>
+        <label><span><input id="noscale" type="checkbox" style="width:auto"> Hide the servings dial (for things like a single pie)</span></label>
+      </div>
+    </details>
+
+    <h2>Preview</h2>
+    <div class="pv" id="pv"></div>
+
+    <div class="btns">
+      <button class="btn pri" id="save" type="submit">Save recipe</button>
+      <button class="btn del" id="del" type="button" hidden>Remove this recipe</button>
+    </div>
+    <p class="msg" id="msg" hidden></p>
+    <p class="hint">Signed in on this device. <a href="#" id="forget">Forget my GitHub token</a></p>
+  </form>
+</main>
+
+<script src="crusts.js"></script>
+<script src="recipes.js"></script>
+<script src="more-sauces.js"></script>
+<script src="more-mains.js"></script>
+<script src="more-sweets.js"></script>
+<script src="more-drinks.js"></script>
+<script src="submitted.js"></script>
+<script src="add.js"></script>
+</body>
+</html>
