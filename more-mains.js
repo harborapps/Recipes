@@ -173,6 +173,14 @@
       ingredients: [{ group: "French herb", items: [I(3, "", "eggs"), I(1, "tbsp", "butter"), I(1, "tsp", "chives"), T("Black pepper and a pinch of salt")] }, { group: "Tamagoyaki (Japanese rolled)", items: [I(3, "", "eggs"), I(1, "tbsp", "soy sauce"), I(1, "tsp", "sugar"), I(1, "tbsp", "water"), T("Pinch of salt")] }, { group: "Denver", items: [I(3, "", "eggs"), I(2, "tbsp", "diced ham"), I(2, "tbsp", "bell pepper", "diced"), I(1, "tbsp", "onion", "diced"), I(2, "tbsp", "cheddar")] }, { group: "Spinach feta", items: [I(3, "", "eggs"), I(0.25, "cup", "spinach"), I(2, "tbsp", "feta")] }],
       steps: ["Whisk the eggs with the seasonings until no streaks remain.", "French herb: melt butter over medium-low, add eggs and stir constantly with a spatula until softly set, then roll into a pale, smooth cigar. Top with chives.", "Tamagoyaki: whisk in the soy, sugar and water. Cook thin layers in an oiled pan, rolling each one up and adding the next until you have a rolled block. Slice.", "Denver: soften the ham, pepper and onion first, pour the eggs over, cook until set, add cheddar and fold.", "Spinach feta: wilt the spinach, pour in the eggs, cook until set, add feta and fold."] },
 
+    { id: "banana-egg-pancakes", name: "Japanese-Style \"French Toast\" (No Bread)", img: "img/banana-egg-pancakes.svg", category: "Breakfast", family: "eggs",
+      source: "Saved recipe", blurb: "Two-ingredient banana and egg pancakes with cinnamon, no flour or bread.",
+      about: "A mashed ripe banana and one egg, with a little cinnamon and milk, cooked like small pancakes in a buttered pan. The banana sweetens it, so no syrup is needed.",
+      prep: 5, cook: 6, servings: 1, yields: "2 to 3 small pancakes",
+      ingredients: [{ group: "Batter", items: [I(1, "", "ripe banana", "the spottier, the sweeter"), I(1, "", "egg"), I(0.25, "tsp", "cinnamon"), I(1, "tbsp", "milk"), I(1, "tsp", "butter", "for the pan")] }],
+      steps: ["Mash the banana in a bowl until almost smooth.", "Whisk in the egg, cinnamon and milk until well combined.", "Heat a nonstick pan over medium-low and melt the butter.", "Pour the batter into 2 or 3 small rounds (small ones are much easier to flip).", "Cook about 3 minutes, until the edges set and the bottom is golden.", "Flip gently and cook about 3 minutes more."],
+      tips: ["Keep the heat medium-low; the banana sugar browns fast.", "About 8 g of protein as written (the egg has about 6 g). For closer to 12 g, use 2 eggs or add a scoop of Greek yogurt on top.", "Top with berries, a few chopped nuts or a drizzle of honey."] },
+
     /* ---------- Polish (Shuffle off to Buffalo) ---------- */
     { id: "placki-ziemniaczane", name: "Placki Ziemniaczane (Polish Potato Pancakes)", img: "img/placki-ziemniaczane.jpg", category: "Dinner",
       source: "Shuffle off to Buffalo (Facebook)", blurb: "Crispy grated potato pancakes with sour cream, a Friday Advent supper.",
