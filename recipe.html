@@ -18,11 +18,22 @@
 <script src="more-mains.js"></script>
 <script src="more-sweets.js"></script>
 <script src="more-drinks.js"></script>
+<script src="more-bourbon.js"></script>
 <script src="submitted.js"></script>
 <script>
 /* One page for every recipe; which one comes from ?id= (see recipes.js). */
 const id = new URLSearchParams(location.search).get("id");
-const r = RECIPES.find(x => x.id === id);
+const base = RECIPES.find(x => x.id === id);
+/* Versions (e.g. bourbon cooked in vs. finished with): the chosen version's fields replace the recipe's.
+   The choice is kept in the link (?v=) and remembered in this browser. */
+const VKEY = "recipes:version:" + id;
+let vKey = null;
+if (base && base.versions) {
+  let saved = null; try { saved = localStorage.getItem(VKEY); } catch (e) {}
+  const ok = k => base.versions.some(v => v.key === k);
+  vKey = [new URLSearchParams(location.search).get("v"), saved, base.versionDefault, base.versions[0].key].find(k => k && ok(k));
+}
+const r = base && base.versions ? Object.assign({}, base, base.versions.find(v => v.key === vKey)) : base;
 const page = document.getElementById("page");
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const mins = m => !m ? "None" : m >= 60 ? Math.floor(m / 60) + " hr" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min";
@@ -106,7 +117,7 @@ if (!r) {
   const stats = el("dl", "stats");
   const chill = r.chill || 0;
   const rows = [["Prep", mins(r.prep)], ["Cook", mins(r.cook)]];
-  if (chill) rows.push(["Chill", mins(chill)]);
+  if (chill) rows.push([r.chillLabel || "Chill", mins(chill)]);
   rows.push(["Total", mins(r.prep + r.cook + chill)]);
   for (const [k, v] of rows) {
     const d = el("div"); d.append(el("dt", null, k), el("dd", null, v)); stats.append(d);
@@ -133,6 +144,25 @@ if (!r) {
   const print = el("button", "btn", "Print"); print.type = "button"; print.onclick = () => window.print();
   actions.append(reset, print);
   sheet.append(actions);
+
+  /* Version picker. Switching reloads the page with the other version, keeping the scroll position. */
+  if (base.versions) {
+    const box = el("section", "crustpick");
+    box.append(el("h2", "sec", base.versionTitle || "Choose a version"), el("p", "hint", "The ingredients and steps change to match."));
+    const grid = el("div", "crust-opts"); grid.setAttribute("role", "radiogroup");
+    for (const v of base.versions) {
+      const b = el("button", "crust-opt"); b.type = "button"; b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", String(v.key === vKey));
+      b.append(el("strong", null, v.label), el("span", null, v.short));
+      b.onclick = () => {
+        if (v.key === vKey) return;
+        try { localStorage.setItem(VKEY, v.key); sessionStorage.setItem("recipes:scroll", String(scrollY)); } catch (e) {}
+        const u = new URL(location.href); u.searchParams.set("v", v.key); location.replace(u);
+      };
+      grid.append(b);
+    }
+    box.append(grid); sheet.append(box);
+  }
 
   /* Crust picker. */
   let syncPicker = () => {};
@@ -165,6 +195,7 @@ if (!r) {
       history.replaceState(null, "", u);
     } catch (e) {}
     syncPicker(); drawIngredients(); drawSteps();
+  try { const y = sessionStorage.getItem("recipes:scroll"); if (y) { sessionStorage.removeItem("recipes:scroll"); scrollTo(0, +y); } } catch (e) {}
   }
 
   /* Ingredients with a servings dial. */
