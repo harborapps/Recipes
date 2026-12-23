@@ -19,6 +19,8 @@
 <script src="more-sweets.js"></script>
 <script src="more-drinks.js"></script>
 <script src="more-bourbon.js"></script>
+<script src="more-fire-1.js"></script>
+<script src="more-fire-2.js"></script>
 <script src="submitted.js"></script>
 <script>
 /* One page for every recipe; which one comes from ?id= (see recipes.js). */
@@ -59,45 +61,68 @@ const UNIT = { cup: ["cup","cups"], tbsp: ["tbsp","tbsp"], tsp: ["tsp","tsp"], l
 /* Crust picker (recipes with a `crust` field): swaps the chosen crust's ingredients and steps into the recipe.
    The choice is remembered in this browser and kept in the link (?crust=...&pecans=1) so it can be shared. */
 const cfg = r && r.crust;
-let crustId = null, pecansOn = false;
+/* Nut choices. Crust nuts are optional on every crust; recipes with cfg.toppingNuts also pick nuts for the topping.
+   The choice is remembered in this browser and kept in the link (?crust=..&nut=..&top=..). */
+const NUTS = {
+  pecans: { name: "pecans", toast: "6 to 9 minutes, checking at 6" },
+  walnuts: { name: "walnuts", toast: "6 to 8 minutes" },
+  macadamias: { name: "macadamia nuts", toast: "8 to 10 minutes, until light golden" },
+  almonds: { name: "almonds", toast: "7 to 9 minutes" },
+  hazelnuts: { name: "hazelnuts", toast: "10 to 12 minutes, then rub off the loose skins in a towel" },
+};
+let crustId = null, crustNut = "", topNut = "";
 const PREF = "recipes:crust:" + id;
 if (cfg) {
   const params = new URLSearchParams(location.search);
   let pref = {};
   try { pref = JSON.parse(localStorage.getItem(PREF)) || {}; } catch (e) {}
   crustId = [params.get("crust"), pref.crust, cfg.default, cfg.options[0]].find(c => c && cfg.options.includes(c));
-  const pp = params.get("pecans");
-  pecansOn = pp != null ? pp === "1" : typeof pref.pecans === "boolean" ? pref.pecans : !!cfg.pecans;
+  const pick = (...xs) => { for (const x of xs) if (x === "" || (x && NUTS[x])) return x; return ""; };
+  const legacy = params.get("pecans") === "1" ? "pecans" : params.get("pecans") === "0" ? "" : (pref.pecans === true ? "pecans" : pref.pecans === false ? "" : undefined);
+  crustNut = pick(params.get("nut"), legacy, pref.nut, cfg.pecans ? "pecans" : "");
+  topNut = cfg.toppingNuts ? pick(params.get("top"), pref.top, cfg.topDefault == null ? "pecans" : cfg.topDefault) : "";
 }
+const nutName = k => (NUTS[k] || NUTS.pecans).name;
 function passes(x) {
   if (!x || typeof x === "string" || !x.when) return true;
   const c = CRUSTS[crustId] || {};
-  return { pecans: pecansOn, noPecans: !pecansOn, top: !!c.hasTop, noTop: !c.hasTop }[x.when];
+  return { pecans: !!crustNut, noPecans: !crustNut, top: !!c.hasTop, noTop: !c.hasTop, topNut: !!topNut, noTopNut: !topNut }[x.when];
 }
-const stepText = x => typeof x === "string" ? x : (pecansOn && x.tp) ? x.tp : x.t;
+const fill = t => t.replace(/\{topNut\}/g, nutName(topNut)).replace(/\{crustNut\}/g, nutName(crustNut));
+const stepText = x => fill(typeof x === "string" ? x : (crustNut && x.tp) ? x.tp : x.t);
+const crustText = x => { const t = stepText(x); return crustNut ? t.replace(/pecans/g, nutName(crustNut)) : t; };
 function resolved() {
   if (!cfg) return { ingredients: r.ingredients, steps: r.steps };
   const c = CRUSTS[crustId], pan = t => t.replace(/\{pan\}/g, cfg.pan);
-  const pc = pecansOn ? c.pecans : null;
-  const total = (cfg.toppingPecans || 0) + (pc ? pc.q : 0);
+  const pc = crustNut ? c.pecans : null;
+  const topQ = topNut ? (cfg.toppingNuts || 0) : 0;
   const ing = [], steps = [];
-  if (total) {
-    const parts = [];
-    if (pc) parts.push(fmt(pc.q) + " cup for the crust");
-    if (cfg.toppingPecans) parts.push(fmt(cfg.toppingPecans) + " cup for the topping");
-    ing.push({ group: "Pecans (toast first)", items: [{ q: total, unit: "cup", item: "pecans, chopped", note: parts.length > 1 ? parts.join(", ") : null }] });
-    steps.push("## Toast the pecans", "Heat the oven to 325°F. Toast the chopped pecans on a baking sheet 6 to 9 minutes, checking at 6 (aim for about 7). Cool." + (parts.length > 1 ? " Set aside " + parts.join(" and ") + "." : ""));
+  if (pc || topQ) {
+    const items = [], toast = [];
+    if (pc && topQ && crustNut === topNut) {
+      items.push({ q: pc.q + topQ, unit: "cup", item: nutName(crustNut) + ", chopped", note: fmt(pc.q) + " cup for the crust, " + fmt(topQ) + " cup for the topping" });
+      toast.push("Toast the chopped " + nutName(crustNut) + " " + NUTS[crustNut].toast + ". Cool. Set aside " + fmt(pc.q) + " cup for the crust and " + fmt(topQ) + " cup for the topping.");
+    } else {
+      if (pc) { items.push({ q: pc.q, unit: "cup", item: nutName(crustNut) + ", chopped", note: "for the crust" }); toast.push("Toast the " + nutName(crustNut) + " for the crust " + NUTS[crustNut].toast + "."); }
+      if (topQ) { items.push({ q: topQ, unit: "cup", item: nutName(topNut) + ", chopped", note: "for the topping" }); toast.push("Toast the " + nutName(topNut) + " for the topping " + NUTS[topNut].toast + (pc ? " (on the other side of the sheet, or separately if the times differ)." : ".")); }
+      toast.push("Let them cool.");
+    }
+    ing.push({ group: "Nuts (toast first)", items });
+    steps.push("## Toast the nuts", "Heat the oven to 325°F and spread the nuts on a baking sheet. " + toast.join(" "));
   }
-  const crustItems = c.items.filter(passes);
-  if (pc) crustItems.push({ unit: "", item: "Toasted pecans from above (" + fmt(pc.q) + " cup / " + pc.g + " g), chopped fine", note: pc.where || null });
+  let crustItems = c.items.filter(passes).map(x => Object.assign({}, x));
+  if (pc) crustItems.push({ unit: "", item: "Toasted " + nutName(crustNut) + " from above (" + fmt(pc.q) + " cup / " + pc.g + " g), chopped fine", note: pc.where || null });
+  else if (cfg.noNutBoost && c.noNutBoost) {
+    const [i, add, note] = c.noNutBoost; crustItems[i].q += add; crustItems[i].note = note;
+  }
   for (const g of r.ingredients) {
     if (g.crust) ing.push({ group: c.name + " crust" + (c.hasTop ? " and solid top" : ""), items: crustItems });
-    else ing.push({ group: g.group, items: g.items.filter(passes) });
+    else ing.push({ group: fill(g.group), items: g.items.filter(passes).map(x => Object.assign({}, x, { item: fill(x.item), note: x.note && fill(x.note) })) });
   }
   for (const s of r.steps) {
     if (s === "{{crust}}") {
       steps.push("## " + c.name + " crust" + (c.hasTop ? " and solid top" : ""));
-      for (const x of [...c.make, ...(c.finish[cfg.use] || [])]) if (passes(x)) steps.push(pan(stepText(x)));
+      for (const x of [...c.make, ...(c.finish[cfg.use] || [])]) if (passes(x)) steps.push(pan(crustText(x)));
     } else if (passes(s)) steps.push(stepText(s));
   }
   return { ingredients: ing, steps };
@@ -179,23 +204,28 @@ if (!r) {
       }
       box.append(grid);
     }
-    const lab = el("label", "pecan-toggle"); const cb = el("input"); cb.type = "checkbox"; cb.checked = pecansOn;
-    cb.onchange = () => { pecansOn = cb.checked; redraw(); };
-    lab.append(cb, el("span", null, "Add toasted pecans to the crust (optional)"));
-    box.append(lab);
+    const nutSelect = (label, val, onPick) => {
+      const lab = el("label", "pecan-toggle"); const sel = el("select");
+      sel.append(new Option("No nuts", ""));
+      for (const k in NUTS) sel.append(new Option(NUTS[k].name[0].toUpperCase() + NUTS[k].name.slice(1), k));
+      sel.value = val; sel.onchange = () => { onPick(sel.value); redraw(); };
+      lab.append(el("span", null, label), sel); return lab;
+    };
+    box.append(nutSelect(cfg.toppingNuts ? "Nuts in the crust (optional)" : "Toasted nuts in the crust (optional)", crustNut, v => crustNut = v));
+    if (cfg.toppingNuts) box.append(nutSelect("Nuts in the topping (optional)", topNut, v => topNut = v));
     sheet.append(box);
     syncPicker = () => box.querySelectorAll(".crust-opt").forEach(b => b.setAttribute("aria-checked", String(b.dataset.id === crustId)));
   }
   function redraw() {
-    try { localStorage.setItem(PREF, JSON.stringify({ crust: crustId, pecans: pecansOn })); } catch (e) {}
+    try { localStorage.setItem(PREF, JSON.stringify({ crust: crustId, nut: crustNut, top: topNut })); } catch (e) {}
     try {
       const u = new URL(location.href);
       if (cfg.options.length > 1) u.searchParams.set("crust", crustId);
-      u.searchParams.set("pecans", pecansOn ? "1" : "0");
+      u.searchParams.delete("pecans"); u.searchParams.set("nut", crustNut);
+      if (cfg.toppingNuts) u.searchParams.set("top", topNut);
       history.replaceState(null, "", u);
     } catch (e) {}
     syncPicker(); drawIngredients(); drawSteps();
-  try { const y = sessionStorage.getItem("recipes:scroll"); if (y) { sessionStorage.removeItem("recipes:scroll"); scrollTo(0, +y); } } catch (e) {}
   }
 
   /* Ingredients with a servings dial. */
@@ -272,6 +302,7 @@ if (!r) {
 
   page.append(hero, sheet);
   syncPicker(); drawIngredients(); drawSteps();
+  try { const y = sessionStorage.getItem("recipes:scroll"); if (y) { sessionStorage.removeItem("recipes:scroll"); scrollTo(0, +y); } } catch (e) {}
 }
 </script>
 </body>

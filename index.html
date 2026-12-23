@@ -21,8 +21,15 @@
     <input id="q" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes">
     <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
   </div>
+  <div id="featured"></div>
   <ul class="cards" id="cards"></ul>
   <p class="empty" id="empty" hidden>No recipes match that yet.</p>
+
+<a class="also" href="https://overthefirecooking.com/category/recipes/" target="_blank" rel="noopener">
+    <span class="also-tag">Check out these also</span>
+    <strong>Over the Fire Cooking</strong>
+    <span>Live-fire steaks, wings, ribs and more from Derek Wolf. Several recipes here are our own takes on his dishes.</span>
+  </a>
 </main>
 
 <footer>More recipes on the way.<span id="addLink" hidden> · <a href="add.html">Add a recipe</a></span></footer>
@@ -34,12 +41,14 @@
 <script src="more-sweets.js"></script>
 <script src="more-drinks.js"></script>
 <script src="more-bourbon.js"></script>
+<script src="more-fire-1.js"></script>
+<script src="more-fire-2.js"></script>
 <script src="submitted.js"></script>
 <script>
 const mins = m => m >= 60 ? Math.floor(m / 60) + " hr" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min";
 const ORDER = ["Dinner", "Game day", "Wild game", "Sides", "Breakfast", "Dessert", "Sauces & dips", "Drinks", "Pickling & canning"];
-const cats = ["All", ...[...new Set(RECIPES.map(r => r.category))].sort((a, b) => (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(b) + 99) % 99)];
-let cat = "All";
+const cats = ["Featured", "All", ...[...new Set(RECIPES.map(r => r.category))].sort((a, b) => (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(b) + 99) % 99)];
+let cat = "Featured";
 
 const chips = document.getElementById("chips");
 for (const c of cats) {
@@ -53,27 +62,65 @@ for (const c of cats) {
 const q = document.getElementById("q");
 q.addEventListener("input", render);
 
+const FEATURED = {
+  "Dinner": ["garlic-herb-prime-rib", "garlic-parmesan-steak-pasta", "chicken-fajita-mac-and-cheese"],
+  "Game day": ["buffalo-wings", "texas-twinkies", "meat-lover-jalapeno-poppers"],
+  "Wild game": ["venison-backstrap-cowboy-butter", "deer-bacon", "deer-poppers"],
+  "Sides": ["bt-bourbon-bacon-macaroni-and-cheese", "smoked-three-cheese-mac", "bt-bourbon-brown-sugar-baked-beans"],
+  "Breakfast": ["buttermilk-pancakes", "christmas-morning-skillet", "loaded-steak-breakfast-burritos"],
+  "Dessert": ["bourbon-cheesecake", "cream-puffs", "blueberry-cheesecake-cookies"],
+  "Sauces & dips": ["buttermilk-herb-ranch", "kentucky-black-bbq-sauce", "hot-honey-jalapeno-cheddar-spread"],
+  "Drinks": ["banana-bread-old-fashioned", "apple-butter-margarita", "caramel-apple-bourbon-smash"],
+  "Pickling & canning": ["pineapple-cowboy-candy", "maple-bourbon-pickles", "cowboy-candy-pickled-eggs"]
+};
+const byId = Object.fromEntries(RECIPES.map(r => [r.id, r]));
+function pick(c) {
+  const list = (FEATURED[c] || []).map(id => byId[id]).filter(Boolean);
+  for (const r of RECIPES) { if (list.length >= 3) break; if (r.category === c && !list.includes(r)) list.push(r); }
+  return list.slice(0, 3);
+}
+function setCat(c) { cat = c; [...chips.children].forEach(x => x.setAttribute("aria-pressed", x.textContent === c)); render(); window.scrollTo({ top: 0 }); }
+function card(r) {
+  const li = document.createElement("li");
+  const a = document.createElement("a");
+  a.className = "card"; a.href = "recipe.html?id=" + encodeURIComponent(r.id);
+  const img = document.createElement("img");
+  img.src = r.img; if (r.imgPos) img.style.objectPosition = r.imgPos; img.alt = ""; img.loading = "lazy"; img.width = 400; img.height = 300;
+  const body = document.createElement("div"); body.className = "card-body";
+  const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = r.category;
+  const h = document.createElement("h2"); h.textContent = r.name;
+  const p = document.createElement("p"); p.textContent = r.blurb;
+  const meta = document.createElement("span"); meta.className = "meta";
+  meta.textContent = mins(r.prep + r.cook + (r.chill || 0)) + " · serves " + r.servings;
+  body.append(tag, h, p, meta);
+  a.append(img, body); li.append(a);
+  return li;
+}
+
 function render() {
   const term = q.value.trim().toLowerCase();
   const list = document.getElementById("cards");
-  list.innerHTML = "";
-  const shown = RECIPES.filter(r => (cat === "All" || r.category === cat) && (!term ||
-    [r.name, r.blurb, r.category, ...r.ingredients.flatMap(g => (g.items || []).map(i => i.item)), ...(r.crust ? r.crust.options.map(o => CRUSTS[o].name) : [])].join(" ").toLowerCase().includes(term)));
-  for (const r of shown) {
-    const li = document.createElement("li");
-    const a = document.createElement("a");
-    a.className = "card"; a.href = "recipe.html?id=" + encodeURIComponent(r.id);
-    const img = document.createElement("img");
-    img.src = r.img; if (r.imgPos) img.style.objectPosition = r.imgPos; img.alt = ""; img.loading = "lazy"; img.width = 400; img.height = 300;
-    const body = document.createElement("div"); body.className = "card-body";
-    const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = r.category;
-    const h = document.createElement("h2"); h.textContent = r.name;
-    const p = document.createElement("p"); p.textContent = r.blurb;
-    const meta = document.createElement("span"); meta.className = "meta";
-    meta.textContent = mins(r.prep + r.cook + (r.chill || 0)) + " · serves " + r.servings;
-    body.append(tag, h, p, meta);
-    a.append(img, body); li.append(a); list.append(li);
+  const feat = document.getElementById("featured");
+  list.innerHTML = ""; feat.innerHTML = "";
+  if (cat === "Featured" && !term) {
+    for (const c of cats.slice(2)) {
+      const sec = document.createElement("section"); sec.className = "feat";
+      const head = document.createElement("div"); head.className = "feat-head";
+      const h = document.createElement("h2"); h.textContent = c;
+      const n = RECIPES.filter(r => r.category === c).length;
+      const more = document.createElement("button"); more.type = "button"; more.className = "see-all";
+      more.textContent = "See all " + n + " \u203a"; more.onclick = () => setCat(c);
+      head.append(h, more);
+      const ul = document.createElement("ul"); ul.className = "cards";
+      pick(c).forEach(r => ul.append(card(r)));
+      sec.append(head, ul); feat.append(sec);
+    }
+    document.getElementById("empty").hidden = true;
+    return;
   }
+  const shown = RECIPES.filter(r => (cat === "All" || cat === "Featured" || r.category === cat) && (!term ||
+    [r.name, r.blurb, r.category, ...r.ingredients.flatMap(g => (g.items || []).map(i => i.item)), ...(r.crust ? r.crust.options.map(o => CRUSTS[o].name) : [])].join(" ").toLowerCase().includes(term)));
+  for (const r of shown) list.append(card(r));
   document.getElementById("empty").hidden = shown.length > 0;
 }
 render();

@@ -8,7 +8,7 @@
      prep / cook / chill (minutes; chill is optional), servings (number), yields (optional text, e.g. "about 12 pancakes"),
      scale: false      (optional; hides the servings dial for things like a single pie)
      note: "..."       (optional; a highlighted heads-up near the top of the page)
-     crust: { use, options, default, pecans, pan, toppingPecans }  (optional; adds a crust picker, see crusts.js)
+     crust: { use, options, default, pecans (default crust nuts on), pan, toppingNuts (cups of topping nuts), topDefault, noNutBoost }  (optional; adds a crust picker, see crusts.js)
      ingredients: [{ group, items: [{ q, unit, item, note }] }]
         q    = amount for the listed servings (number, or leave out for "to taste" items)
         unit = "cup", "tbsp", "tsp", "lb", "oz", "can", "" ... (leave "" for counts like eggs)
@@ -179,11 +179,11 @@ const RECIPES = [
   },
   {
     id: "bourbon-cheesecake", name: "Evan Williams 1783 Bourbon Cheesecake", img: "img/bourbon-cheesecake.jpg", imgPos: "95% 50%", category: "Dessert",
-    blurb: "No-bake bourbon cheesecake with your choice of crust and a maple-pecan topping.",
-    about: "A no-bake cheesecake flavored with Evan Williams 1783 (90 proof), on your choice of three crusts, with or without toasted pecans. It's finished with a salted maple-bourbon pecan topping and optional mascarpone cream.",
+    blurb: "No-bake bourbon cheesecake with your choice of crust and a salted maple-bourbon topping, nuts optional.",
+    about: "A no-bake cheesecake flavored with Evan Williams 1783 (90 proof), on your choice of three crusts, with or without toasted nuts. It's finished with a salted maple-bourbon topping (pecans, walnuts, macadamias, almonds, hazelnuts or no nuts at all) and optional mascarpone cream.",
     prep: 45, cook: 20, chill: 600, servings: 8, yields: "one 9-inch cheesecake, 8 slices", scale: false,
     note: "Too much bourbon in the filling can keep the gelatin from setting, so this uses the safer 1 to 2 fl oz, with any extra served on the side.",
-    crust: { use: "cheesecake", options: ["nutella-biscoff", "biscoff", "graham"], default: "nutella-biscoff", pecans: true, toppingPecans: 0.5,
+    crust: { use: "cheesecake", options: ["nutella-biscoff", "biscoff", "graham"], default: "nutella-biscoff", pecans: true, toppingNuts: 0.5, topDefault: "pecans", noNutBoost: true,
              pan: "the bottom of a parchment-lined 9-inch springform pan" },
     ingredients: [
       { crust: true },
@@ -200,12 +200,14 @@ const RECIPES = [
         { q: 2, unit: "fl oz", item: "Evan Williams 1783 bourbon", note: "1 to 2 fl oz; more can stop it setting" },
         { q: 2, unit: "tbsp", item: "Nutella", note: "optional, for a swirl" },
       ]},
-      { group: "Salted maple-bourbon pecan topping", items: [
+      { group: "Salted maple-bourbon topping", items: [
         { q: 0.33, unit: "cup", item: "pure maple syrup" },
         { q: 0.25, unit: "cup", item: "dark brown sugar", note: "packed" },
-        { q: 0.25, unit: "cup", item: "heavy cream" },
-        { q: 2, unit: "tbsp", item: "unsalted butter" },
-        { unit: "", item: "Toasted pecans from above (1/2 cup)" },
+        { q: 0.25, unit: "cup", item: "heavy cream", when: "topNut" },
+        { q: 0.33, unit: "cup", item: "heavy cream", note: "a little extra since there are no nuts", when: "noTopNut" },
+        { q: 2, unit: "tbsp", item: "unsalted butter", when: "topNut" },
+        { q: 3, unit: "tbsp", item: "unsalted butter", note: "a little extra since there are no nuts", when: "noTopNut" },
+        { unit: "", item: "Toasted {topNut} from above (1/2 cup)", when: "topNut" },
         { q: 0.5, unit: "tsp", item: "vanilla extract" },
         { q: 0.25, unit: "tsp", item: "fine salt" },
         { q: 1.75, unit: "fl oz", item: "bourbon", note: "up to; added after cooling" },
@@ -229,10 +231,11 @@ const RECIPES = [
       "Smooth the top, cover and refrigerate at least 8 to 12 hours, ideally overnight. Make sure it holds a clean slice before unmolding.",
       "## Topping and cream",
       "Heat the maple syrup and brown sugar in a small pot until the sugar dissolves. Add the cream and butter and simmer gently 3 to 5 minutes.",
-      "Take it off the heat and stir in the salt, vanilla and the 1/2 cup toasted pecans. Cool completely, then stir in the bourbon a little at a time, stopping if it starts getting thin.",
+      { when: "topNut", t: "Take it off the heat and stir in the salt, vanilla and the 1/2 cup toasted {topNut}. Cool completely, then stir in the bourbon a little at a time, stopping if it starts getting thin." },
+      { when: "noTopNut", t: "Take it off the heat and stir in the salt and vanilla. Without nuts it's a smooth salted maple-bourbon caramel; simmer a minute longer if you want it thicker. Cool completely, then stir in the bourbon a little at a time, stopping if it starts getting thin." },
       "For the mascarpone cream, stir the mascarpone with the powdered sugar and vanilla. Whip the cream to firm peaks separately, then fold the two together.",
       "## Serve",
-      "Unmold the cheesecake. Spoon the pecan topping on shortly before serving and add the cream on the side. Cut into 8 slices with a hot knife, wiping it between cuts.",
+      "Unmold the cheesecake. Spoon the maple-bourbon topping on shortly before serving and add the cream on the side. Cut into 8 slices with a hot knife, wiping it between cuts.",
     ],
     tips: [
       "The Nutella Biscoff crust firms up a lot in the fridge. Let the cheesecake sit out 10 minutes before slicing so the crust cuts cleanly.",

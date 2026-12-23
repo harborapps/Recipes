@@ -4,7 +4,8 @@
    Each crust:
      name, short (one line under the button), hasTop (makes a separate solid top, for pies)
      items:   ingredient lines (same shape as recipes.js)
-     pecans:  { q, unit, g, where }  amount used when "Add toasted pecans" is on
+     pecans:  { q, unit, g, where }  amount of nuts used when nuts are picked for the crust (any kind)
+     noNutBoost: [itemIndex, extra, note]  more crumbs when no nuts are picked (only for recipes with crust.noNutBoost)
      make:    steps to make and shape it; "{pan}" becomes the recipe's pan
      finish:  { cheesecake: [...], pie: [...], standalone: [...] }  steps that depend on what it's for
 
@@ -12,6 +13,7 @@
    is the wording used when pecans are on. Ingredient lines can carry when: "pecans" too. */
 const CRUSTS = {
   "nutella-biscoff": {
+    noNutBoost: [0, 45, "about 26 cookies plus 45 g more (about 6 cookies), since there are no nuts"],
     name: "Nutella Biscoff", short: "Chocolate-hazelnut, no butter. Experimental ratio.",
     items: [
       { q: 200, unit: "g", item: "Lotus Biscoff cookies", note: "about 26 cookies, crushed very fine" },
@@ -42,6 +44,7 @@ const CRUSTS = {
   },
 
   "biscoff": {
+    noNutBoost: [0, 45, "plus 45 g more since there are no nuts; keep 30 to 50 g extra on hand in case it's greasy"],
     name: "Original Biscoff", short: "Browned butter, no Nutella. The first version; can turn greasy.",
     items: [
       { q: 200, unit: "g", item: "Lotus Biscoff cookies", note: "finely crushed; keep 30 to 50 g more on hand in case it's greasy" },
@@ -62,6 +65,7 @@ const CRUSTS = {
   },
 
   "graham": {
+    noNutBoost: [0, 0.25, "about 12 full sheets; a little extra since there are no nuts"],
     name: "Graham cracker", short: "The classic. Reliable and simple.",
     items: [
       { q: 1.5, unit: "cup", item: "graham cracker crumbs", note: "about 10 full sheets (150 g)" },
