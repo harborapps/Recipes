@@ -134,7 +134,6 @@ if (!r) {
   page.append(el("p", "missing", "That recipe isn't here. Head back to all recipes."));
 } else {
   document.title = r.name + " · Recipes";
-  let servings = r.servings;
 
   const hero = el("div", "hero"); const hi = el("img"); hi.src = r.img; if (r.imgPos) hi.style.objectPosition = r.imgPos; hi.alt = r.name; hero.append(hi);
   const sheet = el("article", "sheet");
@@ -230,26 +229,60 @@ if (!r) {
     syncPicker(); drawIngredients(); drawSteps();
   }
 
-  /* Ingredients with a servings dial. */
+  /* Ingredients with a portion-size picker (works on every recipe). The size is remembered per recipe
+     in this browser and kept in the link (?x=1.5). */
+  const SIZES = [[0.5, "½×", "Half"], [2/3, "⅔×", "Smaller"], [1, "1×", "Standard"], [1.5, "1½×", ""], [2, "2×", "Double"], [2.5, "2½×", ""], [3, "3×", "Triple"]];
+  const SKEY = "recipes:size:" + id;
+  const near = v => SIZES.find(z => Math.abs(z[0] - v) < 0.01);
+  let scale = 1;
+  { const fromUrl = parseFloat(new URLSearchParams(location.search).get("x")); let fromSave = NaN;
+    try { fromSave = parseFloat(localStorage.getItem(SKEY)); } catch (e) {}
+    const pickS = [fromUrl, fromSave].map(near).find(Boolean); if (pickS) scale = pickS[0]; }
   const ingHead = el("h2", "sec"); ingHead.append(el("span", null, "Ingredients"));
-  const serv = el("div", "serv");
-  const minus = el("button", null, "−"); minus.type = "button"; minus.setAttribute("aria-label", "Fewer servings");
-  const plus = el("button", null, "+"); plus.type = "button"; plus.setAttribute("aria-label", "More servings");
-  const out = el("output"); out.setAttribute("aria-live", "polite");
-  serv.append(el("span", null, "Serves"), minus, out, plus);
-  if (r.scale === false) { serv.replaceChildren(el("span", null, r.yields ? "Makes " + r.yields : "Serves " + r.servings)); }
-  ingHead.append(serv);
+  const servOut = el("span", "serv-out"); servOut.setAttribute("aria-live", "polite");
+  ingHead.append(servOut);
+  const sizeBox = el("div", "sizes"); sizeBox.setAttribute("role", "radiogroup"); sizeBox.setAttribute("aria-label", "Portion size");
+  for (const [v, lab, sub] of SIZES) {
+    const b = el("button", "size"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.v = v;
+    b.append(el("strong", null, lab)); if (sub) b.append(el("span", null, sub));
+    b.onclick = () => { scale = v; try { localStorage.setItem(SKEY, String(v)); } catch (e) {}
+      try { const u = new URL(location.href); if (v === 1) u.searchParams.delete("x"); else u.searchParams.set("x", String(Math.round(v * 1000) / 1000)); history.replaceState(null, "", u); } catch (e) {}
+      drawIngredients(); };
+    sizeBox.append(b);
+  }
   const yieldP = el("p", "yield");
   const ingBox = el("div");
-  sheet.append(ingHead, yieldP, ingBox);
-  minus.onclick = () => { if (servings > 1) { servings--; drawIngredients(); } };
-  plus.onclick = () => { if (servings < 48) { servings++; drawIngredients(); } };
+  sheet.append(ingHead, sizeBox, yieldP, ingBox);
+
+  /* Readable amounts after scaling: switch to a friendlier unit when a number gets awkward. */
+  function tidy(n, unit) {
+    if (unit === "tsp" && n >= 3) { n /= 3; unit = "tbsp"; }
+    if (unit === "tbsp" && (n >= 8 || (n >= 4 && Math.abs(n / 4 - Math.round(n / 4)) < 0.02))) { n /= 16; unit = "cup"; }
+    if (unit === "cup" && n < 0.25) { n *= 16; unit = "tbsp"; }
+    if (unit === "tbsp" && n < 1) { n *= 3; unit = "tsp"; }
+    if (unit === "lb" && n < 0.5) { n *= 16; unit = "oz"; }
+    if (!unit) n = Math.max(0.5, Math.round(n * 2) / 2);   /* counts (eggs, cloves, cans): nearest half */
+    return [n, unit];
+  }
+  const PHRASE = { 0.5: "Half of", 0.667: "Two-thirds of", 1.5: "1½ times", 2: "Double", 2.5: "2½ times", 3: "Triple" };
+  const sizeName = v => PHRASE[Math.round(v * 1000) / 1000] || v + "×";
 
   function drawIngredients() {
-    out.textContent = servings;
-    const scale = servings / r.servings;
-    yieldP.textContent = r.scale === false ? "" : scale === 1 ? (r.yields ? "Makes " + r.yields + "." : "") : "Amounts adjusted from the original " + r.servings + " servings.";
-    yieldP.hidden = !yieldP.textContent;
+    sizeBox.querySelectorAll(".size").forEach(b => b.setAttribute("aria-checked", String(Math.abs(+b.dataset.v - scale) < 0.01)));
+    const sv = r.servings * scale, svR = Math.max(1, Math.round(sv));
+    servOut.textContent = (Math.abs(sv - svR) > 0.05 ? "Serves about " : "Serves ") + svR;
+    const lines = [];
+    if (scale === 1) { if (r.yields) lines.push("Makes " + r.yields + "."); }
+    else {
+      lines.push(sizeName(scale) + " the standard recipe (" + r.servings + " servings" + (r.yields ? ", " + r.yields : "") + ").");
+      if (r.scale === false || /\b(inch|pans?|jars?|pints?|quarts?|loaf|loaves)\b/i.test(r.yields || ""))
+        lines.push(scale > 1 && Math.abs(scale - Math.round(scale)) < 0.01 ? "Make it in " + Math.round(scale) + " batches or pans the same size as the original."
+          : scale === 0.5 ? "For pies and cheesecakes, a 6-inch pan holds about half of a 9-inch pan."
+          : "This one is built for a set pan or jar size, so pick a pan that fits the new amount, or plan on extra.");
+      lines.push("Amounts written inside the steps are for the standard size. Cook times stay about the same; use a bigger pan or work in batches, and go by doneness and temperature.");
+    }
+    yieldP.replaceChildren(...lines.map(t => el("span", null, t)));
+    yieldP.hidden = !lines.length;
     ingBox.innerHTML = "";
     resolved().ingredients.forEach(g => {
       if (g.group) ingBox.append(el("h3", "grp", g.group));
@@ -260,9 +293,14 @@ if (!r) {
         cb.onchange = () => { saved[key] = cb.checked; save(); };
         const txt = el("span");
         if (it.q != null) {
-          const n = it.q * scale;
-          const u = UNIT[it.unit] ? " " + UNIT[it.unit][n > 1 ? 1 : 0] : (it.unit ? " " + it.unit : "");
-          txt.append(el("span", "amt", fmt(n, it.unit) + u), " ");
+          const [n, unit] = scale === 1 ? [it.q, it.unit] : tidy(it.q * scale, it.unit);
+          const u = UNIT[unit] ? " " + UNIT[unit][n > 1 ? 1 : 0] : (unit ? " " + unit : "");
+          let amt = fmt(n, unit) + u;
+          if (scale !== 1 && unit === "tbsp" && n >= 1) {   /* 1⅓ tbsp reads better as 1 tbsp + 1 tsp */
+            const w = Math.floor(n), f = n - w;
+            if (Math.abs(f - 1/3) < 0.05) amt = w + " tbsp + 1 tsp"; else if (Math.abs(f - 2/3) < 0.05) amt = w + " tbsp + 2 tsp";
+          }
+          txt.append(el("span", "amt", amt), " ");
         }
         txt.append(it.item);
         if (it.note) txt.append(el("span", "note", ", " + it.note));

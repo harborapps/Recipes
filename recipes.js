@@ -6,7 +6,7 @@
    Fields:
      id, name, img, imgPos (optional, e.g. "70% 50%" to keep the right side of a wide photo in view), category, blurb (one line for the card), about (a sentence or two for the page),
      prep / cook / chill (minutes; chill is optional), servings (number), yields (optional text, e.g. "about 12 pancakes"),
-     scale: false      (optional; hides the servings dial for things like a single pie)
+     scale: false      (optional; marks recipes built for one pan or jar size, so the size picker adds a pan note)
      note: "..."       (optional; a highlighted heads-up near the top of the page)
      crust: { use, options, default, pecans (default crust nuts on), pan, toppingNuts (cups of topping nuts), topDefault, noNutBoost }  (optional; adds a crust picker, see crusts.js)
      ingredients: [{ group, items: [{ q, unit, item, note }] }]
@@ -242,6 +242,7 @@ const RECIPES = [
       "The Original Biscoff crust (browned butter, plus the original 55 g pecans) came out very greasy the first time. The Nutella version has no butter and fewer pecans, so it should stay drier.",
       "Don't add extra butter to the filling. If it ever looks oily or separated, stop and let it come together before adding the gelatin.",
       "Want it stronger? Serve a splash of bourbon over each slice instead of adding more to the filling.",
+      "Want just the topping? It has its own page: Salted Maple-Bourbon Topping.",
       "This is an adults-only dessert. Let guests know it has bourbon in it, much of it uncooked.",
       "Keep the cheesecake and toppings in the fridge and eat within 3 to 4 days. Don't leave them out more than 2 hours.",
     ],
@@ -485,4 +486,55 @@ const RECIPES = [
       ],
     }
   );
+})();
+
+/* Just the topping from the Evan Williams 1783 Bourbon Cheesecake, with a nut picker. */
+(function () {
+  const NUT = [
+    ["pecans", "Pecans", "The original", "pecans", "6 to 9 minutes, checking at 6"],
+    ["walnuts", "Walnuts", "Earthy", "walnuts", "6 to 8 minutes"],
+    ["macadamias", "Macadamias", "Buttery", "macadamia nuts", "8 to 10 minutes, until light golden"],
+    ["almonds", "Almonds", "Toasty", "almonds", "7 to 9 minutes"],
+    ["hazelnuts", "Hazelnuts", "Nutella vibes", "hazelnuts", "10 to 12 minutes, then rub off the loose skins in a towel"],
+    ["none", "No nuts", "Smooth caramel"],
+  ];
+  const ing = (nut, name) => [{ group: "Salted maple-bourbon topping", items: [
+    { q: 0.33, unit: "cup", item: "pure maple syrup" },
+    { q: 0.25, unit: "cup", item: "dark brown sugar", note: "packed" },
+    nut ? { q: 0.25, unit: "cup", item: "heavy cream" } : { q: 0.33, unit: "cup", item: "heavy cream", note: "a little extra since there are no nuts" },
+    nut ? { q: 2, unit: "tbsp", item: "unsalted butter" } : { q: 3, unit: "tbsp", item: "unsalted butter", note: "a little extra since there are no nuts" },
+    ...(nut ? [{ q: 0.5, unit: "cup", item: name, note: "chopped" }] : []),
+    { q: 0.5, unit: "tsp", item: "vanilla extract" },
+    { q: 0.25, unit: "tsp", item: "fine salt" },
+    { q: 1.75, unit: "fl oz", item: "Evan Williams 1783 bourbon", note: "up to; added after cooling" },
+  ]}];
+  const steps = (nut, name, toast) => [
+    ...(nut ? ["Toast the chopped " + name + " on a sheet pan at 350°F for " + toast + ". Cool."] : []),
+    "Heat the maple syrup and brown sugar in a small pot over medium until the sugar dissolves.",
+    "Add the cream and butter and simmer gently 3 to 5 minutes, stirring, until it thickens slightly and coats a spoon.",
+    nut ? "Take it off the heat and stir in the salt, vanilla and toasted " + name + "."
+        : "Take it off the heat and stir in the salt and vanilla. Without nuts it's a smooth salted maple-bourbon caramel; simmer a minute longer if you want it thicker.",
+    "Cool completely; it thickens as it cools.",
+    "Stir in the bourbon a little at a time, tasting as you go, and stop if it starts getting too thin.",
+    "Spoon over cheesecake shortly before serving, or over ice cream, pancakes, bread pudding or apple pie.",
+  ];
+  RECIPES.push({
+    id: "maple-bourbon-topping", name: "Salted Maple-Bourbon Topping", img: "img/maple-bourbon-topping.svg", category: "Sauces & dips",
+    family: "cheesecakes",
+    source: "The topping from the Evan Williams 1783 Bourbon Cheesecake on this site",
+    blurb: "The caramelized maple-bourbon topping from the 1783 cheesecake, on its own, with your choice of nuts or none.",
+    about: "The sticky, salted maple and brown sugar caramel that tops the Evan Williams 1783 Bourbon Cheesecake, made on its own. Pick your nuts (or none) below. It's great on cheesecake, ice cream, pancakes, bread pudding or apple pie.",
+    note: "Most of the bourbon is stirred in after cooking, so it stays boozy. This is an adults-only topping.",
+    prep: 5, cook: 15, servings: 8, yields: "about 1 cup",
+    versionTitle: "Choose your nuts", versionDefault: "pecans",
+    ingredients: [], steps: [],
+    versions: NUT.map(([key, label, short, name, toast]) => ({ key, label, short,
+      name: key === "none" ? "Salted Maple-Bourbon Caramel" : "Salted Maple-Bourbon " + { pecans: "Pecan", walnuts: "Walnut", macadamias: "Macadamia", almonds: "Almond", hazelnuts: "Hazelnut" }[key] + " Topping",
+      ingredients: ing(key !== "none", name), steps: steps(key !== "none", name, toast) })),
+    tips: [
+      "Keep it in a jar in the fridge up to 1 week. Warm gently, or let it sit out 20 minutes, to loosen it.",
+      "Double it easily with the size picker; the simmer time stays about the same.",
+      "For a booze-free version, skip the bourbon and add 1/4 tsp more vanilla.",
+    ],
+  });
 })();
