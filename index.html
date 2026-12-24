@@ -43,10 +43,12 @@
 <script src="more-bourbon.js"></script>
 <script src="more-fire-1.js"></script>
 <script src="more-fire-2.js"></script>
+<script src="griffon-1.js"></script>
+<script src="griffon-2.js"></script>
 <script src="submitted.js"></script>
 <script>
 const mins = m => m >= 60 ? Math.floor(m / 60) + " hr" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min";
-const ORDER = ["Dinner", "Game day", "Wild game", "Sides", "Breakfast", "Dessert", "Sauces & dips", "Drinks", "Pickling & canning"];
+const ORDER = ["Dinner", "Game day", "Wild game", "Sides", "Soups & salads", "Breakfast", "Dessert", "Sauces & dips", "Drinks", "Pickling & canning"];
 const cats = ["Featured", "All", ...[...new Set(RECIPES.map(r => r.category))].sort((a, b) => (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(b) + 99) % 99)];
 let cat = "Featured";
 
@@ -67,6 +69,7 @@ const FEATURED = {
   "Game day": ["buffalo-wings", "texas-twinkies", "meat-lover-jalapeno-poppers"],
   "Wild game": ["venison-backstrap-cowboy-butter", "deer-bacon", "deer-poppers"],
   "Sides": ["bt-bourbon-bacon-macaroni-and-cheese", "smoked-three-cheese-mac", "bt-bourbon-brown-sugar-baked-beans"],
+  "Soups & salads": ["griffon-broccoli-cheddar-soup", "griffon-sweater-weather-salad", "griffon-black-and-blue-salad"],
   "Breakfast": ["buttermilk-pancakes", "christmas-morning-skillet", "loaded-steak-breakfast-burritos"],
   "Dessert": ["bourbon-cheesecake", "cream-puffs", "blueberry-cheesecake-cookies"],
   "Sauces & dips": ["buttermilk-herb-ranch", "kentucky-black-bbq-sauce", "hot-honey-jalapeno-cheddar-spread"],
@@ -119,7 +122,7 @@ function render() {
     return;
   }
   const shown = RECIPES.filter(r => (cat === "All" || cat === "Featured" || r.category === cat) && (!term ||
-    [r.name, r.blurb, r.category, ...r.ingredients.flatMap(g => (g.items || []).map(i => i.item)), ...(r.crust ? r.crust.options.map(o => CRUSTS[o].name) : [])].join(" ").toLowerCase().includes(term)));
+    [r.name, r.blurb, r.category, r.source || "", ...r.ingredients.flatMap(g => (g.items || []).map(i => i.item)), ...(r.crust ? r.crust.options.map(o => CRUSTS[o].name) : [])].join(" ").toLowerCase().includes(term)));
   for (const r of shown) list.append(card(r));
   document.getElementById("empty").hidden = shown.length > 0;
 }

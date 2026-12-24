@@ -4,7 +4,7 @@
 (() => {
   const REPO = "harborapps/Recipes", BRANCH = "main", FILE = "submitted.js";
   const TOK_KEY = "recipes:ghToken";
-  const ORDER = ["Dinner", "Game day", "Wild game", "Sides", "Breakfast", "Dessert", "Sauces & dips", "Drinks", "Pickling & canning"];
+  const ORDER = ["Dinner", "Game day", "Wild game", "Sides", "Soups & salads", "Breakfast", "Dessert", "Sauces & dips", "Drinks", "Pickling & canning"];
   const $ = id => document.getElementById(id);
   const tok = () => { try { return localStorage.getItem(TOK_KEY) || ""; } catch (e) { return ""; } };
 
