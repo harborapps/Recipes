@@ -53,7 +53,7 @@
 <script src="jort.js"></script>
 <script src="submitted.js"></script>
 <script>
-const mins = m => m >= 60 ? Math.floor(m / 60) + " hr" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min";
+const mins = m => m >= 2880 ? Math.round(m / 1440) + " days" : m >= 60 ? Math.floor(m / 60) + " hr" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min";
 const ORDER = ["Dinner", "Game day", "Wild game", "Sides", "Soups & salads", "Breakfast", "Dessert", "Sauces & dips", "Drinks", "Pickling & canning"];
 const cats = ["Featured", "All", ...[...new Set(RECIPES.map(r => r.category))].sort((a, b) => (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(b) + 99) % 99)];
 let cat = "Featured";

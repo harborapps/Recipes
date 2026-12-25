@@ -41,7 +41,7 @@ if (base && base.versions) {
 const r = base && base.versions ? Object.assign({}, base, base.versions.find(v => v.key === vKey)) : base;
 const page = document.getElementById("page");
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const mins = m => !m ? "None" : m >= 60 ? Math.floor(m / 60) + " hr" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min";
+const mins = m => !m ? "None" : m >= 2880 ? Math.round(m / 1440) + " days" : m >= 60 ? Math.floor(m / 60) + " hr" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min";
 
 /* Saved checkmarks (per recipe, this browser only). */
 const KEY = "recipes:" + id;

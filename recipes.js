@@ -657,3 +657,99 @@ RECIPES.push({
     "Great on a caprese plate with tomato, basil and a drizzle of maple-bourbon topping or balsamic.",
   ],
 });
+
+/* Bourbon Barrel Gouda: experimental washed-curd Gouda with Evan Williams 1783, from Jay's PDF formula.
+   Versions: the full 2-gallon batch, three 1-lb trial wheels (mild, balanced, bold) and an uninfused control. */
+(function () {
+  const make = (gal, milkB, curdB, rindB) => {
+    const k = gal / 2, total = milkB + curdB + rindB;
+    const bourbon = total ? [
+      ...(milkB ? [{ q: milkB, unit: "fl oz", item: "Evan Williams 1783 bourbon", note: "into the milk, before the rennet" }] : []),
+      { q: curdB, unit: "fl oz", item: "Evan Williams 1783 bourbon", note: "for the curds" },
+      { q: rindB, unit: "fl oz", item: "Evan Williams 1783 bourbon", note: "budget for light rind washes" },
+    ] : [{ unit: "", item: "No bourbon (this is the control wheel to compare against)" }];
+    return {
+      ingredients: [
+        { group: "Cheese", items: [
+          { q: gal, unit: "gal", item: "whole pasteurized milk", note: "not ultra-pasteurized" },
+          { q: 0.25 * k, unit: "tsp", item: "mesophilic culture", note: "such as MA4001, or the maker's dose for this much milk" },
+          { q: 0.5 * k, unit: "tsp", item: "calcium chloride solution", note: "diluted in a little cool non-chlorinated water" },
+          { q: 0.5 * k, unit: "tsp", item: "single-strength liquid rennet" },
+          { q: 4 * k, unit: "tbsp", item: "cool non-chlorinated water", note: "for the rennet" },
+          { unit: "", item: "Hot non-chlorinated water", note: "for washing the curds" },
+          { unit: "", item: "Annatto", note: "optional, about " + (k >= 1 ? "2 drops" : "1 drop") + " for color" },
+        ]},
+        { group: "Evan Williams 1783 bourbon", items: bourbon },
+        { group: "Brine", items: [
+          { unit: "", item: "20% cheese brine", note: "salt by weight in water, with calcium and acidity set per a validated Gouda recipe" },
+          { unit: "", item: "Non-iodized cheese salt" },
+        ]},
+        { group: "Equipment", items: [
+          { unit: "", item: "Stainless pot, thermometer, curd knife, ladle" },
+          { unit: "", item: k >= 1 ? "About 6-inch cheese mold and follower, cheesecloth" : "Small cheese mold (about 4 to 5 inches) and follower, cheesecloth" },
+          { unit: "", item: "Cheese press (up to 40 lb)" },
+          { unit: "", item: "Calibrated pH meter" },
+          { unit: "", item: "Aging space holding 50 to 54°F (wine fridge or cheese cave), vacuum sealer" },
+        ]},
+      ],
+      steps: [
+        "## 1. Prepare the milk",
+        "Heat the milk to 90°F. Stir in the diluted calcium chloride.",
+        "Sprinkle the culture over the surface, let it rehydrate 2 minutes, stir it in and ripen 30 minutes at 90°F.",
+        milkB ? "Stir in " + milkB + " fl oz bourbon just before the rennet." : "No bourbon goes into the milk for this wheel.",
+        "## 2. Form the curds",
+        "Dilute the rennet in the cool water, stir it in for 30 seconds, then leave it undisturbed 40 to 60 minutes, until you get a clean break.",
+        "Cut the curd into 3/8-inch cubes. Rest 5 minutes, then stir gently 15 minutes.",
+        "## 3. Wash the curds",
+        "Remove about one-third of the whey. Gradually add hot water until the curds reach 100 to 102°F.",
+        "Stir gently 30 minutes. Washing lowers the lactose and keeps the flavor mild and sweet.",
+        "## 4. Infuse the curds",
+        total ? "Drain the whey, keeping the curds warm. Gradually add " + curdB + " fl oz bourbon, turning the curds gently to spread it. Give it about 10 minutes of contact, then drain off any excess liquid."
+              : "Drain the whey, keeping the curds warm, and let them rest about 10 minutes, the same as the infused wheels.",
+        "Pack the curds into the cheesecloth-lined mold.",
+        "## 5. Press",
+        "Press at 10 lb for 30 minutes. Flip and redress the cloth.",
+        "Press at 20 lb for 1 hour. Flip and redress.",
+        "Press at 30 lb for 2 hours. Flip and redress.",
+        "Press at 40 lb for 8 to 12 hours.",
+        "Check the pH before brining; only continue if acidification matches your validated Gouda recipe.",
+        "## 6. Brine",
+        k >= 1 ? "Float the wheel in the 20% brine 6 to 8 hours, flipping halfway. Adjust for the wheel's actual thickness and weight."
+               : "Float the wheel in the 20% brine; a 1-lb wheel needs less time than the full batch, about 3 to 4 hours, flipping halfway. Adjust for its actual thickness and weight.",
+        "## 7. Bourbon rind washes",
+        total ? "Dry the wheel in the aging space. Over several days, use up to " + rindB + " fl oz bourbon for light surface washes, letting it dry between each. Don't force it all in and never leave liquid pooled on the cheese."
+              : "Dry the wheel in the aging space over the same few days, without any washes.",
+        "Vacuum seal only once the surface is fully dry.",
+        "## 8. Age",
+        "Age at 50 to 54°F, flipping weekly, only if the cheese met the acidification and safety checks. Taste at 60 to 90 days.",
+      ],
+    };
+  };
+  const V = [
+    ["full", "Full batch", "2 gal, 6 fl oz", 2, 1, 2, 3, null],
+    ["mild", "Trial A: Mild", "1 lb wheel, 1 fl oz", 1, 0, 0.5, 0.5, "Bourbon Barrel Gouda (Trial A: Mild)"],
+    ["balanced", "Trial B: Balanced", "1 lb wheel, 2 fl oz", 1, 0.25, 1, 0.75, "Bourbon Barrel Gouda (Trial B: Balanced)"],
+    ["bold", "Trial C: Bold", "1 lb wheel, 3 fl oz", 1, 0.5, 1.5, 1, "Bourbon Barrel Gouda (Trial C: Bold)"],
+    ["control", "Control", "1 lb wheel, no bourbon", 1, 0, 0, 0, "Gouda Control Wheel (No Bourbon)"],
+  ];
+  RECIPES.push({
+    id: "bourbon-barrel-gouda", name: "Evan Williams 1783 Bourbon Barrel Gouda", img: "img/bourbon-barrel-gouda.svg", category: "Sides",
+    family: "bourbon-cheese",
+    source: "Saved recipe (experimental formula, not yet kitchen-tested)",
+    blurb: "A young, buttery washed-curd Gouda with 1783 bourbon in the milk, the curds and the rind, aged 60 to 90 days.",
+    about: "A mild, semi-firm Gouda whose nutty, buttery flavor is meant to go with bourbon's caramel, vanilla and toasted oak. The bourbon goes in at three points: a little in the milk, more on the warm curds, and the rest as light rind washes before aging. Pick the full 2-gallon batch, or the 1-lb trial wheels to find how much bourbon the cheese can take (always make the control alongside).",
+    note: "Experimental formula, not validated or kitchen-tested. Bourbon may interfere with the culture, rennet, curd bonding and acidification. Use a validated Gouda recipe as your control, monitor pH with a calibrated meter, and don't age a batch whose acidification failed or is uncertain. Alcohol does not preserve the cheese.",
+    prep: 60, cook: 180, chill: 86400, chillLabel: "Press, brine and age (at least)", servings: 16, yields: "about 2 lb (full batch) or 1 lb (trial wheel)",
+    scale: false,
+    versionTitle: "Choose your batch", versionDefault: "full",
+    ingredients: [], steps: [],
+    versions: V.map(([key, label, short, gal, m, c, r, name]) => Object.assign({ key, label, short }, name ? { name } : {}, make(gal, m, c, r))),
+    tips: [
+      "How it changes with age: 30 days mild, milky and buttery; 60 days creamy, nutty and balanced; 90 days fuller and firmer; 180 days pronounced nutty and caramel notes; 365 days complex, firm and intense.",
+      "Trial wheels: A (mild) 0 milk / 0.5 curds / 0.5 rind; B (balanced) 0.25 / 1.0 / 0.75; C (bold) 0.5 / 1.5 / 1.0 fl oz. Make each from its own 1-gallon batch, plus an uninfused control.",
+      "Flavor ideas to try later (untested): maple bourbon, applewood-smoked bourbon, bourbon vanilla, bourbon black pepper, bourbon honey, bourbon pecan, bourbon espresso rind.",
+      "The bourbon you add isn't what stays: a lot leaves with the whey, washing, pressing and evaporation. The finished alcohol content can't be worked out without testing.",
+      "The size buttons scale the full batch; for a different wheel size, the trial batches are already sized for 1 gallon.",
+    ],
+  });
+})();
