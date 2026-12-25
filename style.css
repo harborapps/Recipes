@@ -121,3 +121,5 @@ ul.tips li{margin:6px 0}
   .sheet{margin:0;padding:10px 0}
   ol.steps li{break-inside:avoid;border:none;padding-left:44px}
 }
+
+.vol{color:var(--muted);font-size:.85em;margin-left:-2px}

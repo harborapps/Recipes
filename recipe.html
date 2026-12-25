@@ -61,6 +61,32 @@ function fmt(n, unit) {
 }
 const UNIT = { cup: ["cup","cups"], tbsp: ["tbsp","tbsp"], tsp: ["tsp","tsp"], lb: ["lb","lb"], oz: ["oz","oz"] };
 
+/* Cups-and-spoons equivalents shown next to weights and fluid ounces.
+   Fluid ounces convert exactly (1 fl oz = 2 tbsp). Weights convert only for ingredients listed here,
+   using grams per cup; anything not listed just shows its weight. */
+const GRAMS_PER_CUP = [
+  [/cream cheese/i, 227], [/mascarpone/i, 227], [/sour cream/i, 230],
+  [/biscoff|cookie crumbs/i, 115], [/graham/i, 100],
+  [/all-purpose flour|^flour/i, 125], [/powdered sugar/i, 120], [/brown sugar/i, 213], [/granulated sugar|^sugar/i, 200],
+];
+function cupsAndSpoons(tbsp) {
+  const quarters = Math.floor(tbsp / 4 + 1e-6), left = Math.round((tbsp - quarters * 4) * 2) / 2;
+  const parts = [];
+  if (quarters) parts.push(fmt(quarters / 4, "cup") + (quarters > 4 ? " cups" : " cup"));
+  if (left >= 1) parts.push(fmt(left, "tbsp") + " tbsp");
+  else if (left === 0.5) parts.push("1½ tsp");
+  return parts.join(" + ") || "1½ tsp";
+}
+function volumeOf(n, unit, item) {
+  if (unit === "fl oz") return cupsAndSpoons(n * 2);
+  if (unit !== "oz" && unit !== "g" && unit !== "lb") return "";
+  const hit = GRAMS_PER_CUP.find(([re]) => re.test(item || ""));
+  if (!hit) return "";
+  const grams = unit === "g" ? n : unit === "oz" ? n * 28.35 : n * 453.6;
+  const tbsp = grams / hit[1] * 16;
+  return "about " + cupsAndSpoons(tbsp >= 8 ? Math.round(tbsp) : Math.round(tbsp * 2) / 2);
+}
+
 /* Crust picker (recipes with a `crust` field): swaps the chosen crust's ingredients and steps into the recipe.
    The choice is remembered in this browser and kept in the link (?crust=...&pecans=1) so it can be shared. */
 const cfg = r && r.crust;
@@ -302,6 +328,8 @@ if (!r) {
             if (Math.abs(f - 1/3) < 0.05) amt = w + " tbsp + 1 tsp"; else if (Math.abs(f - 2/3) < 0.05) amt = w + " tbsp + 2 tsp";
           }
           txt.append(el("span", "amt", amt), " ");
+          const vol = volumeOf(n, unit, it.item);
+          if (vol) txt.append(el("span", "vol", "(" + vol + ")"), " ");
         }
         txt.append(it.item);
         if (it.note) txt.append(el("span", "note", ", " + it.note));
